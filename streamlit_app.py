@@ -71,6 +71,64 @@ def load_sample_datasets():
     return datasets
 
 
+def create_1d_plot(X, y=None, title="Visualization", feature_name=None):
+    """Create a 1D visualization using histogram/strip plot"""
+    if X.shape[1] != 1:
+        return None
+    
+    x_data = X[:, 0]
+    
+    if feature_name is None:
+        feature_name = "Component 1"
+    
+    fig = go.Figure()
+    
+    if y is not None:
+        # Create separate traces for each class
+        unique_labels = np.unique(y)
+        color_palette = px.colors.qualitative.Dark2
+        if len(unique_labels) > len(color_palette):
+            color_palette = px.colors.qualitative.Set1
+        
+        for idx, label in enumerate(unique_labels):
+            mask = y == label
+            fig.add_trace(go.Histogram(
+                x=x_data[mask],
+                name=f'Class {label}',
+                marker_color=color_palette[idx % len(color_palette)],
+                opacity=0.7,
+                nbinsx=30
+            ))
+        
+        fig.update_layout(
+            barmode='overlay',
+            title=title,
+            xaxis_title=feature_name,
+            yaxis_title='Frequency',
+            width=700,
+            height=500,
+            hovermode='closest'
+        )
+    else:
+        # Single histogram if no labels
+        fig.add_trace(go.Histogram(
+            x=x_data,
+            marker_color=px.colors.qualitative.Dark2[0],
+            nbinsx=30
+        ))
+        
+        fig.update_layout(
+            title=title,
+            xaxis_title=feature_name,
+            yaxis_title='Frequency',
+            width=700,
+            height=500,
+            hovermode='closest'
+        )
+    
+    return fig
+
+
 def create_scatter_plot(X, y=None, title="Visualization", feature_names=None, colors=None):
     if feature_names is None:
         feature_names = [f'Component {i+1}' for i in range(X.shape[1])]
@@ -478,18 +536,24 @@ def main():
                 if fig_original:
                     st.plotly_chart(fig_original, use_container_width=True)
             
-            st.markdown("#### Transformed Data")
-            
-            if X_transformed.shape[1] == 2:
-                component_names = [f'{algorithm} Component 1', f'{algorithm} Component 2']
-                fig_transformed = create_scatter_plot(X_transformed, df_labels, f"{algorithm} Transformation", component_names)
-                if fig_transformed:
-                    st.plotly_chart(fig_transformed, use_container_width=True)
-            elif X_transformed.shape[1] == 3:
-                component_names = [f'{algorithm} Component 1', f'{algorithm} Component 2', f'{algorithm} Component 3']
-                fig_transformed = create_3d_scatter_plot(X_transformed, df_labels, f"{algorithm} Transformation", component_names)
-                if fig_transformed:
-                    st.plotly_chart(fig_transformed, use_container_width=True)
+            if X_transformed.shape[1] <= 3:
+                st.markdown("#### Transformed Data")
+                
+                if X_transformed.shape[1] == 1:
+                    component_name = f'{algorithm} Component 1'
+                    fig_transformed = create_1d_plot(X_transformed, df_labels, f"{algorithm} Transformation", component_name)
+                    if fig_transformed:
+                        st.plotly_chart(fig_transformed, use_container_width=True)
+                elif X_transformed.shape[1] == 2:
+                    component_names = [f'{algorithm} Component 1', f'{algorithm} Component 2']
+                    fig_transformed = create_scatter_plot(X_transformed, df_labels, f"{algorithm} Transformation", component_names)
+                    if fig_transformed:
+                        st.plotly_chart(fig_transformed, use_container_width=True)
+                elif X_transformed.shape[1] == 3:
+                    component_names = [f'{algorithm} Component 1', f'{algorithm} Component 2', f'{algorithm} Component 3']
+                    fig_transformed = create_3d_scatter_plot(X_transformed, df_labels, f"{algorithm} Transformation", component_names)
+                    if fig_transformed:
+                        st.plotly_chart(fig_transformed, use_container_width=True)
             
             if X.shape[1] > 2 and X_transformed.shape[1] == 2:
                 st.markdown("#### Comparison")
